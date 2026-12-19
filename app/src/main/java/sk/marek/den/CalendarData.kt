@@ -11,7 +11,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 enum class CalendarSource(val label: String) { GOOGLE("Google · Gmail"), OUTLOOK("Outlook"), LOCAL("Ďalšie kalendáre") }
 data class DayCalendar(val id: Long, val name: String, val account: String, val source: CalendarSource, val writable: Boolean = false)
@@ -26,11 +25,6 @@ fun classifyCalendar(type: String, account: String): CalendarSource = when {
 fun eventIsUpcoming(event: DayEvent, now: Long, zone: ZoneId): Boolean = if (event.allDay)
     Instant.ofEpochMilli(event.end).atZone(ZoneOffset.UTC).toLocalDate() > Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     else event.end > now || event.begin >= now
-fun eventTime(event: DayEvent, today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): String {
-    val at = Instant.ofEpochMilli(event.begin).atZone(if (event.allDay) ZoneOffset.UTC else zone)
-    val date = when (at.toLocalDate()) { today -> "Dnes"; today.plusDays(1) -> "Zajtra"; else -> at.format(DateTimeFormatter.ofPattern("d. M.")) }
-    return if (event.allDay) "$date · celý deň" else "$date · ${at.format(DateTimeFormatter.ofPattern("HH:mm"))}"
-}
 fun readAgenda(context: Context): Agenda {
     if (context.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return Agenda(error = "Povoľ čítanie kalendárov v appke Deň")
     return try {

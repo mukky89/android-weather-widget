@@ -10,21 +10,18 @@ class ForecastDataTest {
         assertEquals(LocalDate.of(2026,9,14), forecastDate(1789336800,"Europe/Bratislava"))
         assertEquals(LocalDate.of(2026,9,13), forecastDate(1789336800,"Pacific/Honolulu"))
     }
-    @Test fun midnightRolloverNeverRelabelsYesterdayAsToday() {
+    @Test fun stripStartsTomorrowAndNeverRelabelsYesterday() {
         val today=LocalDate.of(2026,9,15)
         val days=(0L..6L).map { ForecastDay(today.minusDays(1).plusDays(it),1,10.0,20.0) }
-        val slots=forecastSlots(days,today)
-        assertEquals(6,slots.size)
-        assertEquals(today,slots.first()!!.date)
-        assertEquals(today.plusDays(5),slots.last()!!.date)
-        assertEquals("DNES",forecastLabel(today,today))
-        assertEquals("ST",forecastLabel(today.plusDays(1),today))
+        val strip=forecastStrip(days,today,5)
+        assertEquals((1L..5L).map { today.plusDays(it) }, strip.map { it.first })
+        assertEquals(strip.map { it.first }, strip.map { it.second!!.date })
     }
     @Test fun missingForecastDatesStayMissingRatherThanShiftingTemperatures() {
         val today=LocalDate.of(2026,9,15)
-        val slots=forecastSlots(listOf(ForecastDay(today.plusDays(2),61,11.0,14.0)),today)
-        assertNull(slots[0]); assertNull(slots[1]); assertEquals(14.0,slots[2]!!.high,0.0)
-        assertTrue(forecastSlots(emptyList(),today).all { it == null })
+        val strip=forecastStrip(listOf(ForecastDay(today.plusDays(2),61,11.0,14.0)),today,5)
+        assertNull(strip[0].second); assertEquals(14.0,strip[1].second!!.high,0.0); assertNull(strip[2].second)
+        assertTrue(forecastStrip(emptyList(),today,4).all { it.second == null })
     }
     @Test fun todayTracksWeatherCityEvenIfPhoneUsesAnotherTimezone() {
         val w=Weather(20.0,0,10.0,22.0,"Test",0,0,0.0,0.0,timezone="Pacific/Honolulu")

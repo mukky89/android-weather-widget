@@ -9,8 +9,9 @@ import java.time.ZoneId
 data class ForecastDay(val date: LocalDate, val code: Int, val low: Double, val high: Double)
 fun forecastDate(epochSeconds: Long, timezone: String): LocalDate = Instant.ofEpochSecond(epochSeconds).atZone(ZoneId.of(timezone)).toLocalDate()
 fun forecastToday(weather: Weather?, now: Instant = Instant.now()): LocalDate = now.atZone(runCatching { ZoneId.of(weather?.timezone ?: "") }.getOrDefault(ZoneId.systemDefault())).toLocalDate()
-fun forecastSlots(days: List<ForecastDay>, today: LocalDate): List<ForecastDay?> = (0L..5L).map { offset -> days.firstOrNull { it.date == today.plusDays(offset) } }
-fun forecastLabel(date: LocalDate, today: LocalDate): String = if (date == today) "DNES" else listOf("PO", "UT", "ST", "ŠT", "PI", "SO", "NE")[date.dayOfWeek.value-1]
+/** Days after today, each matched by date so a missing day never shifts the others. */
+fun forecastStrip(days: List<ForecastDay>, today: LocalDate, count: Int): List<Pair<LocalDate, ForecastDay?>> =
+    (1L..count).map { offset -> today.plusDays(offset).let { date -> date to days.firstOrNull { it.date == date } } }
 fun parseDailyForecast(daily: JSONObject, timezone: String): List<ForecastDay> {
     val dates = daily.getJSONArray("time"); val codes = daily.getJSONArray("weather_code")
     val lows = daily.getJSONArray("temperature_2m_min"); val highs = daily.getJSONArray("temperature_2m_max")

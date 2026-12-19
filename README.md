@@ -1,20 +1,17 @@
 # Deň — Android weather & calendar widget
 
-Samostatná Android aplikácia v slovenčine: hodiny, počasie podľa GPS, predpoveď na šesť dní, meniny, budík a kalendáre. Aktuálna verzia **0.14.0**, Android **11 a novší**. Balík aplikácie: `sk.marek.den`.
+Samostatná Android aplikácia v slovenčine: hodiny, počasie podľa GPS, predpoveď na päť dní, meniny, budík a kalendáre. Aktuálna verzia **0.17.0**, Android **11 a novší**. Balík aplikácie: `sk.marek.den`.
 
 ## Funkcie
 
-- Widget s rámčekmi, väčšími hodinami, dátumom, ikonami počasia a teplotami. Budík a meniny sú vedľa seba v hornom paneli spolu s tlačidlami obnovy a nastavení. Spodný ovládací riadok je odstránený.
-- Aktuálne počasie podľa polohy a šesťdňová predpoveď s denným maximom/minimom.
-- Ťuknutie na mesto, teplotu, ikonu počasia alebo pás predpovede otvorí detail miesta na Windy.com.
-- Slovenské meniny uložené offline.
-- Najbližší budík a otvorenie systémových Hodín.
-- Najbližšia udalosť z Google/Gmail a Outlook kalendárov, horizont 14 dní. Časované stretnutie má prednosť pred celodennou udalosťou v rovnaký deň. Počítadlo zahŕňa všetky udalosti zobrazeného dňa vrátane už skončených a celodenných.
-- Ľavá časť kalendárového riadku otvorí detail zobrazenej udalosti. Pravá časť s počítadlom a **Celý deň ›** otvorí príslušný deň: Google riadok v Google Kalendári, Outlook riadok priamo v Outlooku. Bez udalosti otvorí dnešok.
-- Pri viacerých udalostiach zobrazeného dňa sa názov, čas a odkaz na detail menia každých 8 sekúnd. Poradie ukazuje napríklad **1/3** pri názve kalendára. Cyklus zahŕňa celodenné aj už skončené udalosti z počítadla a začína najbližším stretnutím. Šípkami **‹ ›** pri názve kalendára možno prepínať ručne v oboch smeroch, vrátane prechodu medzi prvou a poslednou udalosťou. Posun sa týka iba daného kalendára a konkrétneho widgetu. Jediná udalosť zostáva statická a šípky sa skryjú. Obnova widgetu začne cyklus znovu.
-- Tlačidlo **+** otvára natívny formulár novej udalosti v aplikácii podľa riadku. Účet, čas a ostatné údaje vyberáš a ukladáš v nej. Google/Gmail riadok používa Google Kalendár.
+- Tmavý priesvitný widget bez rámčekov: veľké hodiny, dátum s meninami, aktuálne počasie s dnešným maximom/minimom a mestom, predpoveď na päť nasledujúcich dní s ikonami.
+- Ťuknutie na hodiny alebo budík otvorí systémové Hodiny. Ťuknutie na počasie alebo pás predpovede otvorí detail miesta na Windy.com.
+- Slovenské meniny uložené offline. Najbližší budík je v samostatnej pilulke.
+- Google/Gmail a Outlook udalosti v jednom zozname podľa času, horizont 14 dní. Farebná bodka a popis ukazujú kalendár (Outlook oranžová, Google modrá). Celodenné udalosti idú za časovanými. Nadpis typu **Dnes · 3 udalosti** počíta všetky udalosti zobrazeného dňa vrátane skončených; zobrazujú sa najbližšie, ktoré ešte len budú. Ak dnes už nič nie je, zobrazí sa najbližší ďalší deň.
+- Ťuknutie na udalosť otvorí jej detail. Nadpis s počtom otvorí celý deň a **+** natívny formulár novej udalosti (Google Kalendár, ktorý vidí aj kalendáre Outlooku synchronizované do Androidu; bez Google kalendára Outlook).
+- Bez tlačidiel obnovy: widget sa obnovuje sám.
 - Pripomenutia udalostí s predstihom 0/5/15/30/60 minút; celodenné udalosti o 9:00.
-- Voliteľný tichý prehľad na zamknutej obrazovke po rozsvietení displeja.
+- Voliteľný tichý prehľad dňa v oznámeniach. Nezvoní, nevibruje a nebudí displej. Na zamknutej obrazovke sa ukáže, len ak systém neskrýva tiché oznámenia; Xiaomi HyperOS ich predvolene skrýva. Na čistom Androide je v stavovom riadku aktuálna teplota, HyperOS tam kreslí ikonu aplikácie.
 
 Google/Gmail označuje Google kalendár synchronizovaný do Androidu. Aplikácia nečíta e-maily. Outlook musí exportovať kalendáre do systému; firemná politika to môže obmedziť.
 
@@ -69,9 +66,9 @@ Pri oddelení projektu zostali `applicationId`, namespace, triedy komponentov a 
 5. Ak chceš pripomenutia, zapni ich v Deň a povoľ oznámenia aj systémový prístup **Budíky a pripomenutia**.
 6. Tichý prehľad na lockscreen zapni samostatne. Jeho názvy udalostí môžu byť viditeľné bez odomknutia.
 
-Widget má cieľový rozmer 4 × 4 bunky a povoľuje zmenšenie od 250 × 250 dp. Podľa dostupnej výšky používa plné (od 346 dp), kompaktné (od 320 dp) alebo malé rozloženie. Počet buniek a skutočnú výšku určuje launcher. Existujúci widget môže po aktualizácii ponechať pôvodne rezervovaný priestor: podrž ho, vyber Prispôsobiť veľkosť a potiahni spodnú hranu nahor. Na Xiaomi 13 Lite bolo overené uvoľnenie jedného riadka pri zachovaní plného rozloženia.
+Widget má cieľový rozmer 4 × 4 bunky a povoľuje zmenšenie od 250 × 150 dp. Podľa dostupnej výšky používa plné rozloženie s dvomi udalosťami (od 320 dp), stredné s predpoveďou a jednou udalosťou (od 236 dp) alebo malé 4 × 2 s hodinami, počasím, udalosťou a budíkom. Panel sa natiahne na celú výšku bunky, takže existujúci 4 × 4 widget zaberá rovnaké miesto ako predtým. Počet buniek a skutočnú výšku určuje launcher. Existujúci widget môže po aktualizácii ponechať pôvodne rezervovaný priestor: podrž ho, vyber Prispôsobiť veľkosť a potiahni spodnú hranu nahor. Na Xiaomi 13 Lite bolo overené uvoľnenie jedného riadka pri zachovaní plného rozloženia.
 
-V hornom paneli je samostatné tlačidlo kalendára s fajkou na opätovné načítanie vlastných udalostí. Po kontrole zobrazí potvrdenie alebo chybu oprávnenia/čítania. Načítava kalendáre už synchronizované v mobile; nevynucuje cloudovú synchronizáciu Google alebo Outlook účtu. Vedľajšia kruhová šípka obnovuje aj počasie a ozubené koliesko otvára nastavenia.
+Kalendáre sa načítajú pri pravidelnej obnove a, kým proces aplikácie beží, aj pri zmene v systémovom kalendári a pri zapnutí displeja. Načítavajú sa kalendáre už synchronizované v mobile; aplikácia nevynucuje cloudovú synchronizáciu Google alebo Outlook účtu. Nastavenia otvoríš ikonou aplikácie Deň alebo ťuknutím na okraj widgetu.
 
 ## Súkromie a oprávnenia
 
@@ -86,15 +83,19 @@ Repozitár obsahuje zdroje, testovacie ukážky a verejný dataset menín. Prev�
 
 ## Obnova a obmedzenia
 
-Počasie sa obnovuje približne každých 30 minút cez vlastnú trvalú úlohu JobScheduler so sieťovou podmienkou. Plánovanie nezávisí od periodických broadcastov launchera a obnoví sa po reštarte aj aktualizácii aplikácie. Widget a zapnutý prehľad na zamknutej obrazovke používajú spoločnú úlohu; opakované prekreslenie neposúva jej termín. Android môže beh odložiť pri úspore energie alebo bez siete. Pri rozsvietení displeja sa zastarané údaje obnovia aj v bežiacom procese. Ikona obnovy vyžiada načítanie.
+Počasie sa obnovuje približne každých 30 minút cez vlastnú trvalú úlohu JobScheduler so sieťovou podmienkou. Plánovanie nezávisí od periodických broadcastov launchera a obnoví sa po reštarte aj aktualizácii aplikácie. Widget a zapnutý prehľad na zamknutej obrazovke používajú spoločnú úlohu; opakované prekreslenie neposúva jej termín. Android môže beh odložiť pri úspore energie alebo bez siete. Pri rozsvietení displeja sa zastarané údaje obnovia aj v bežiacom procese.
 
 Ak nová poloha nie je dostupná, počasie sa načíta pre posledné známe miesto. Povolenie polohy „vždy“ je potrebné na automatickú zmenu mesta na pozadí; samotná obnova počasia pre už uložené miesto nevyžaduje nový GPS fix. Pri vypnutí počasia alebo odobratí povolenia polohy sa uložené súradnice nepoužijú na požiadavku. Počasie je modelový odhad Open-Meteo s časom modelových údajov. Chýbajúce dni predpovede zobrazia pomlčky.
 
-Kalendáre zahŕňajú opakovania cez systémové `Instances`, vynechajú zrušené a odmietnuté udalosti. Možnosti natívneho formulára, dostupné účty a vzhľad denného zobrazenia riadi Google Kalendár alebo Outlook. Ak cieľová aplikácia chýba, zobrazí sa správa; Outlook sa nenahrádza Google Kalendárom. Detail udalosti na ľavej strane naďalej používa Android provider ID cez Google Kalendár, ktorý dokáže zobraziť aj exportované Outlook udalosti.
+Kalendáre zahŕňajú opakovania cez systémové `Instances`, vynechajú zrušené a odmietnuté udalosti. Možnosti natívneho formulára, dostupné účty a vzhľad denného zobrazenia riadi Google Kalendár alebo Outlook. Ak cieľová aplikácia chýba, zobrazí sa správa; Outlook sa nenahrádza Google Kalendárom. Detail udalosti používa Android provider ID cez Google Kalendár, ktorý dokáže zobraziť aj exportované Outlook udalosti.
 
 Na Xiaomi sa najbližšie budenie číta aj z `next_alarm_clock_formatted`: štandardné Android rozhranie môže na tomto zariadení zameniť polnočnú údržbu kalendára za budík. Po ukončení procesu sa údaj obnoví pri ďalšej obnove widgetu.
 
-Lockscreen prehľad je oznámenie, nie Always-on displej ani náhrada zamknutej obrazovky. Zbalený obsah ukazuje počasie, budík a oba kalendáre; rozšírený obsah aj časy a meniny. Spôsob rozbalenia určuje systém. Rovnaká 30-minútová úloha funguje aj so zapnutým prehľadom bez widgetu na ploche.
+Prehľad dňa je oznámenie s nízkou dôležitosťou v kanáli **Prehľad dňa**. Zbalený ukazuje teplotu, stav, mesto, najbližšiu udalosť a budík; rozbalený aj predpoveď na štyri dni, tri udalosti a meniny. Odosiela sa znova iba vtedy, keď sa jeho obsah zmení, takže Xiaomi nastavenie „rozsvietiť displej pri oznámení“ ho nespúšťa. Starý kanál s predvolenou dôležitosťou aplikácia pri aktualizácii zmaže. Ťuknutie otvorí Deň; oznámenie nemá tlačidlá.
+
+Xiaomi HyperOS skrýva tiché oznámenia na zamknutej obrazovke (`hideSilentNotificationsOnLockscreen`), takže prehľad tam bez zmeny tohto systémového nastavenia nie je. Zapnúť ho možno cez `adb shell settings put secure lock_screen_show_silent_notifications 1`; potom sa na zamknutej obrazovke ukážu aj tiché oznámenia ostatných aplikácií. Rozsvietenie displeja pri oznámení a celoobrazovkové oznámenia na AOD sa týkajú iba oznámení s bežnou dôležitosťou, preto ich prehľad nespúšťa.
+
+Nie je to Always-on displej. Android 15 nedáva aplikáciám rozhranie na kreslenie na AOD a Xiaomi „ostrov“/fokusové oznámenia povoľuje iba aplikáciám, ktoré schváli. Rovnaká 30-minútová úloha funguje aj so zapnutým prehľadom bez widgetu na ploche.
 
 ## Testy
 

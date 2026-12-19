@@ -1,5 +1,26 @@
 # Overenie
 
+## 0.17.0 — nový vzhľad widgetu a tichý prehľad
+
+- Widget má nový tmavý vzhľad v troch variantoch (plný, stredný, malý 4 × 2). Panel vypĺňa celú bunku launchera; existujúci 4 × 4 widget na Xiaomi 13 Lite (asi 353 dp) používa plné rozloženie s obsahom 319 dp, teda rovnakú plochu ako 0.16. Google a Outlook udalosti sú v jednom zozname; rotácia, šípky a tlačidlá obnovy/nastavení sú odstránené.
+- Prehľad dňa používa nový kanál `day_overview_quiet` s nízkou dôležitosťou (IMPORTANCE_LOW, bez zvuku a vibrácií), starý kanál `day_overview` (IMPORTANCE_DEFAULT) sa zmaže. Oznámenie sa odošle iba pri zmene obsahu (kľúč obsahu v extras). Malá ikona je bitmapa s teplotou, nemá akčné tlačidlá. Xiaomi fokusové oznámenie/ostrov sa nepoužíva: podľa dokumentácie Xiaomi vyžaduje schválenie aplikácie.
+- 40 unit testov, zostavenie aplikácie aj testovacieho APK a Android lint prešli (lint: iba upozornenia).
+- Na dočasnom emulátore Android 14 (1080 × 2400, AVD spustený len na čítanie) prešlo 5 Android testov Deň a prehľadu, 2 voliteľné sa podľa zámeru preskočili. Test opakovaného odoslania prešiel 3× po sebe. Render sa skontroloval pri 250 × 160, 350 × 160, 250 × 236, 350 × 260, 250 × 320, 350 × 320, 350 × 353 a 392 × 353 dp, aj s −12 °C a dlhým názvom mesta, pri veľkosti písma 100 %, 110 % (nastavenie telefónu) a 130 %. Test okrem presahu mimo widget kontroluje aj presah z rodiča a orezanie textu vo vlastnom poli.
+- Aktualizácia 0.17.0/code 17 sa nainštalovala na Xiaomi 13 Lite (HyperOS 3, Android 15) so zhodným podpisom a zachovaním údajov. Systém ukázal oznámenie v novom kanáli s importance 2, bitmapovou ikonou a starý kanál ako zmazaný. Pri vypnutom displeji (Dozing) ani aktualizácia, ani vynútená úloha 811 s novým počasím displej nezobudili a nezmenené oznámenie sa znova neodoslalo. Widget na ploche sa pri tom obnovil.
+- Na ploche telefónu boli v prvej inštalácii orezané spodky teplôt v predpovedi (pevná výška 63 dp pri písme 110 %). Predpoveď má teraz výšku podľa obsahu a teploty sa v prípade potreby zmenšia do jedného riadku; oprava je nainštalovaná.
+- Stavy telefónu na Xiaomi 13 Lite (čas telefónu; displej meraný cez `screen_toggled`, `mWakefulness`, `mLastWakeTime`, odoslanie cez `mUpdateTimeMs` záznamu oznámenia, obnova widgetu cez log launchera `updateAppWidget: 36`):
+  - Výpadok siete (Wi-Fi aj dáta vypnuté) + vynútená úloha 811: widget sa prekreslil s uloženým počasím, nové počasie sa nenačítalo, oznámenie sa znova neodoslalo. Po zapnutí siete a obnove sa počasie načítalo, sieť je vrátená (wifi_on=1, mobile_data=1).
+  - Vypnutý a zamknutý displej + obnova: teplota sa zmenila z 9° na 8°, oznámenie sa podľa zámeru odoslalo znova, displej ostal vypnutý (žiadna zmena `screen_toggled`).
+  - Úplne nové odoslanie pri vypnutom displeji (oznámenie odložené cez `cmd notification snooze`, systém ho vrátil): displej ostal vypnutý. Rovnako po inštalácii aktualizácie o 22:06 pri vypnutom displeji.
+  - Vynútený hlboký spánok (`deviceidle force-idle`) + obnova: počasie sa načítalo, oznámenie nezmenené sa neodoslalo, displej ostal vypnutý; potom `unforce`, stav ACTIVE.
+  - Rozsvietenie na zamknutú obrazovku: widget sa obnovil (kalendár), čerstvé počasie sa nesťahovalo znova, oznámenie sa neodoslalo.
+  - Záznam HyperOS `NotificationAlertLogger` od reštartu o 20:46: všetkých 32 rozhodnutí bolo `wakeUp:f` vrátane prehľadu.
+  - Zistenie: tiché oznámenie sa na zamknutej obrazovke nezobrazuje. SystemUI má `hideSilentNotificationsOnLockscreen=true` a prehľad vyradí `KeyguardCoordinator`. Stavový riadok HyperOS ukazuje ikonu aplikácie, nie bitmapu s teplotou; texty v appke a README sú opravené.
+  - Na želanie používateľa je na telefóne zapnuté `settings put secure lock_screen_show_silent_notifications 1` (predtým nenastavené, teda skryté; vrátenie: hodnota 0). SystemUI potom hlási `hideSilentNotificationsOnLockscreen=false` a prehľad sa na zamknutej obrazovke zobrazí: „8° · Polooblačno · Bratislava / Po 9:00 Production Planning · budík po 05:30“ (screenshot 0,8–2,4 s po rozsvietení, ešte zamknuté).
+  - S týmto nastavením znova: nové odoslanie pri vypnutom displeji (snooze) + obnova, displej ostal vypnutý, HyperOS `wakeUp:f`.
+  - Ak používateľ prehľad potiahnutím zruší (Android 14+ to pri trvalých oznámeniach dovolí), aplikácia ho pošle znova pri najbližšom rozsvietení alebo obnove. Po aktualizácii aplikácie sa v rovnakej milisekunde odoslali dve rovnaké oznámenia (dve súbežné obnovy pri štarte); displej nezobudili.
+- Na telefóne sa Android testy nespustili: inštaláciu testovacieho APK pri zamknutom telefóne Xiaomi zrušil (`INSTALL_FAILED_USER_RESTRICTED`). Opravený widget je na ploche telefónu skontrolovaný screenshotom: teploty predpovede, hodiny, dátum s meninami, budík a dve Outlook udalosti sú celé a čitateľné.
+
 ## 0.16.0 — kontrola udalostí priamo vo widgete
 
 - Vo všetkých troch veľkostiach widgetu je v hornom paneli samostatná ikona kalendára s fajkou. Má vlastný broadcast a načíta kalendárové udalosti bez čakania na GPS alebo sieťovú požiadavku počasia. Po dokončení zobrazí potvrdenie alebo chybu čítania/povolenia. Čas poslednej kontroly je súčasťou popisu pre prístupnosť.

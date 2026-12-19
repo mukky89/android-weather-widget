@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextClock
+import android.widget.TextView
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -19,75 +20,33 @@ import org.json.JSONObject
 
 class DayDeviceTest {
     @get:Rule val compose = createAndroidComposeRule<DayActivity>()
-    @Test fun calendarRefreshButtonReloadsAgenda() {
-        val context = compose.activity
-        val app = context.application as DayApp
-        runBlocking { app.startupRefresh?.join() }
-        val before = app.state.value.agendaCheckedAt
-        compose.runOnUiThread {
-            val view = DayWidget.views(context, app.state.value).apply(context, FrameLayout(context))
-            assertTrue(view.findViewById<View>(R.id.day_calendar_refresh).performClick())
-        }
-        compose.waitUntil(10000) { app.state.value.agendaCheckedAt > before }
-    }
-    @Test fun manualPageChangesOnlyChosenCalendarAndIsIdempotent() {
+    @Test fun agendaMergesGoogleAndOutlookByTime() {
         val context = compose.activity
         val now = System.currentTimeMillis()
-        val events = CalendarSource.entries.take(2).flatMap { source ->
-            (0..2).map { index -> DayEvent(800 + source.ordinal * 10L + index, "${source.name} $index", now, now + 60000, false, source) }
-        }
+        val calendars = listOf(DayCalendar(1, "Google", "example.test", CalendarSource.GOOGLE), DayCalendar(2, "Outlook", "example.test", CalendarSource.OUTLOOK))
+        val outlook = DayEvent(902, "Outlook prvý", now + 60000, now + 120000, false, CalendarSource.OUTLOOK)
+        val google = DayEvent(901, "Google druhý", now + 180000, now + 240000, false, CalendarSource.GOOGLE)
+        val later = google.copy(id = 903, title = "Google tretí", begin = now + 300000, end = now + 360000)
+        assumeTrue("Udalosti musia byť v ten istý deň", LocalDate.now() == java.time.Instant.ofEpochMilli(later.end).atZone(java.time.ZoneId.systemDefault()).toLocalDate())
         compose.runOnUiThread {
-            val view = DayWidget.views(context, DayState(agenda = Agenda(events = events))).apply(context, FrameLayout(context))
-            val google = view.findViewById<android.widget.ViewFlipper>(R.id.google_calendar_flipper)
-            val outlook = view.findViewById<android.widget.ViewFlipper>(R.id.outlook_calendar_flipper)
-            calendarPageViews(context, CalendarSource.OUTLOOK, 1).reapply(context, view)
-            val update = calendarPageViews(context, CalendarSource.GOOGLE, 2)
-            update.reapply(context, view)
-            update.reapply(context, view)
-            assertEquals(2, google.displayedChild)
-            assertEquals(1, outlook.displayedChild)
-            assertEquals("GOOGLE 2", google.currentView.findViewById<android.widget.TextView>(R.id.google_title).text.toString())
-            assertEquals("OUTLOOK 1", outlook.currentView.findViewById<android.widget.TextView>(R.id.outlook_title).text.toString())
+            val state = DayState(agenda = Agenda(calendars = calendars, events = listOf(later, google, outlook)))
+            val full = DayWidget.views(context, state, layoutId = R.layout.day_widget).apply(context, FrameLayout(context))
+            fun text(view: View, id: Int) = view.findViewById<TextView>(id).text.toString()
+            assertEquals("Outlook prvý", text(full, R.id.event_title_0))
+            assertEquals("Outlook", text(full, R.id.event_source_0))
+            assertEquals("Google druhý", text(full, R.id.event_title_1))
+            assertEquals(View.VISIBLE, full.findViewById<View>(R.id.event_row_1).visibility)
+            assertTrue(text(full, R.id.day_agenda_header).startsWith("Dnes · 3 udalosti"))
+            val small = DayWidget.views(context, state, layoutId = R.layout.day_widget_small).apply(context, FrameLayout(context))
+            assertEquals("Outlook prvý", text(small, R.id.event_title_0))
+            assertEquals("+2", text(small, R.id.event_more))
+            val single = DayWidget.views(context, DayState(agenda = Agenda(calendars = calendars, events = listOf(google))), layoutId = R.layout.day_widget)
+                .apply(context, FrameLayout(context))
+            assertEquals(View.INVISIBLE, single.findViewById<View>(R.id.event_row_1).visibility)
+            val empty = DayWidget.views(context, DayState(agenda = Agenda(calendars = calendars)), layoutId = R.layout.day_widget).apply(context, FrameLayout(context))
+            assertEquals("Žiadne ďalšie udalosti", text(empty, R.id.event_title_0))
+            assertEquals(View.GONE, empty.findViewById<View>(R.id.event_dot_0).visibility)
         }
-    }
-    @Test fun eventsRotateTogetherAndStopWhenOnlyOneRemains() {
-        val context = compose.activity
-        val today = LocalDate.now()
-        val start = today.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val first = DayEvent(901, "Meeting one", start, start + 86400000, false, CalendarSource.GOOGLE)
-        val second = first.copy(id = 902, title = "Meeting two", begin = start + 60000)
-        val birthday = first.copy(id = 903, title = "Birthday", allDay = true,
-            begin = today.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli(),
-            end = today.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli())
-        val agenda = Agenda(calendars = listOf(DayCalendar(901, "Example", "example.test", CalendarSource.GOOGLE)), events = listOf(first, second, birthday))
-        lateinit var parent: FrameLayout
-        lateinit var view: View
-        lateinit var flipper: android.widget.ViewFlipper
-        compose.runOnUiThread {
-            parent = FrameLayout(context)
-            context.addContentView(parent, android.view.ViewGroup.LayoutParams(-1, -1))
-            view = DayWidget.views(context, DayState(agenda = agenda)).apply(context, parent)
-            parent.addView(view)
-            flipper = view.findViewById<FrameLayout>(R.id.google_row_container).findViewById(R.id.google_calendar_flipper)
-            assertEquals(3, flipper.childCount)
-            assertEquals(8000, flipper.flipInterval)
-            assertEquals("Meeting one", flipper.currentView.findViewById<android.widget.TextView>(R.id.google_title).text.toString())
-            assertNull(view.findViewById<FrameLayout>(R.id.outlook_row_container).findViewById<View>(R.id.outlook_calendar_flipper))
-        }
-        try {
-            android.os.SystemClock.sleep(8500)
-            compose.runOnUiThread {
-                assertEquals(1, flipper.displayedChild)
-                val current = flipper.currentView
-                assertEquals("Meeting two", current.findViewById<android.widget.TextView>(R.id.google_title).text.toString())
-                assertEquals(eventTime(second), current.findViewById<android.widget.TextView>(R.id.google_time).text.toString())
-                assertTrue(current.findViewById<android.widget.TextView>(R.id.google_label).text.endsWith("2/3"))
-                val single = Agenda(calendars = agenda.calendars, events = listOf(first))
-                DayWidget.views(context, DayState(agenda = single)).reapply(context, view)
-                assertNull(view.findViewById<FrameLayout>(R.id.google_row_container).findViewById<View>(R.id.google_calendar_flipper))
-                assertEquals("Meeting one", view.findViewById<android.widget.TextView>(R.id.google_title).text.toString())
-            }
-        } finally { compose.runOnUiThread { (parent.parent as android.view.ViewGroup).removeView(parent) } }
     }
     @Test fun nativeCalendarRoutesKeepTheirSourceAndDate() {
         val date = LocalDate.of(2026, 9, 16)
@@ -108,39 +67,52 @@ class DayDeviceTest {
         val context = compose.activity
         assertTrue(nameday(context, LocalDate.of(2026, 9, 14)).contains("Ľudomil"))
         assertTrue(nameday(context, LocalDate.of(2026, 4, 25)).contains("Marek"))
+        val common = listOf(R.id.day_panel, R.id.day_clock, R.id.day_date, R.id.day_temperature, R.id.day_weather, R.id.day_alarm, R.id.event_title_0)
+        val expected = mapOf(
+            R.layout.day_widget_small to common,
+            R.layout.day_widget_compact to common + listOf(R.id.forecast_day_0, R.id.forecast_temp_0, R.id.forecast_temp_4),
+            R.layout.day_widget to common + listOf(R.id.forecast_day_0, R.id.forecast_temp_0, R.id.forecast_temp_4, R.id.day_add, R.id.event_title_1, R.id.event_source_1))
         compose.runOnUiThread {
-            for ((width, height) in listOf(250 to 250, 350 to 250, 250 to 320, 350 to 320, 350 to 360)) {
+            // The 353 dp case is the real 4 × 4 cell on Xiaomi 13 Lite.
+            for ((width, height) in listOf(250 to 160, 350 to 160, 250 to 236, 350 to 260, 250 to 320, 350 to 320, 350 to 353, 392 to 353)) {
+                val layout = dayWidgetLayoutForHeight(height)
                 val parent = FrameLayout(context)
                 context.addContentView(parent, android.view.ViewGroup.LayoutParams(-1, -1))
-                val fixture = Weather(18.0, 2, 12.0, 24.0, "Ukážka", System.currentTimeMillis(), System.currentTimeMillis(), 0.0, 0.0,
-                    forecast = (0L..6L).map { ForecastDay(LocalDate.now().plusDays(it), listOf(2,0,3,61,95,71,1)[it.toInt()], 12.0-it, 24.0-it) })
+                val fixture = Weather(-12.4, 2, -14.0, -9.0, "Banská Štiavnica", System.currentTimeMillis(), System.currentTimeMillis(), 0.0, 0.0,
+                    forecast = (0L..6L).map { ForecastDay(LocalDate.now().plusDays(it), listOf(2,0,3,61,95,71,1)[it.toInt()], -18.0-it, -10.0-it) })
                 val now = System.currentTimeMillis()
-                val events = (0..2).map { DayEvent(700L + it, "Example $it", now, now + 60000, false, CalendarSource.GOOGLE) }
-                val view = DayWidget.views(context, DayState(agenda = Agenda(events = events), weather = fixture), layoutId = if (height < 320) R.layout.day_widget_small else if (height < 346) R.layout.day_widget_compact else R.layout.day_widget).apply(context, parent)
+                val events = (0..2).map { DayEvent(700L + it, "Veľmi dlhý názov stretnutia číslo $it s externým partnerom", now, now + 60000, false,
+                    if (it == 0) CalendarSource.OUTLOOK else CalendarSource.GOOGLE) }
+                val view = DayWidget.views(context, DayState(agenda = Agenda(events = events), weather = fixture), layoutId = layout).apply(context, parent)
                 parent.addView(view)
                 val d = context.resources.displayMetrics.density
                 val w = (width*d).toInt(); val h = (height*d).toInt()
                 view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
                 view.layout(0, 0, w, h)
-                for (id in listOf(R.id.day_alarm, R.id.day_panel, R.id.forecast_temp_0, R.id.forecast_temp_5, R.id.outlook_title, R.id.outlook_add, R.id.google_count, R.id.outlook_count, R.id.google_previous, R.id.google_next, R.id.day_clock, R.id.day_date, R.id.day_temperature, R.id.google_day_area, R.id.outlook_day_area, R.id.day_toolbar, R.id.day_settings, R.id.day_refresh, R.id.day_calendar_refresh)) {
+                for (id in expected.getValue(layout)) {
                     val child = view.findViewById<View>(id)
                     val rect = android.graphics.Rect(); child.getDrawingRect(rect)
                     (view as android.view.ViewGroup).offsetDescendantRectToMyCoords(child, rect)
-                    assertTrue("Clipped view $id: $rect / $h", rect.bottom <= h && rect.right <= w && rect.top >= 0 && rect.left >= 0)
+                    assertTrue("Clipped view ${context.resources.getResourceEntryName(id)} at $width × $height: $rect", rect.bottom <= h && rect.right <= w && rect.top >= 0 && rect.left >= 0)
+                    // Fixed-height containers clip too: every checked view must fit inside its own parent.
+                    val parentView = child.parent as View
+                    assertTrue("View ${context.resources.getResourceEntryName(id)} overflows its parent at $width × $height (font ${context.resources.configuration.fontScale}): " +
+                        "${child.top}..${child.bottom} in ${parentView.height}", child.top >= 0 && child.bottom <= parentView.height - parentView.paddingBottom)
+                    // A squeezed TextView cuts its own glyphs even when it stays inside the parent.
+                    if (child is TextView && child.layout != null) assertTrue("Text ${context.resources.getResourceEntryName(id)} is cut at $width × $height " +
+                        "(font ${context.resources.configuration.fontScale}): needs ${child.layout.height + child.totalPaddingTop + child.totalPaddingBottom}, has ${child.height}",
+                        child.layout.height + child.totalPaddingTop + child.totalPaddingBottom <= child.height)
                 }
-                val calendarRefresh = view.findViewById<View>(R.id.day_calendar_refresh)
-                val weatherRefresh = view.findViewById<View>(R.id.day_refresh)
-                val settings = view.findViewById<View>(R.id.day_settings)
-                assertTrue(calendarRefresh.width > 0 && calendarRefresh.right <= weatherRefresh.left && weatherRefresh.right <= settings.left)
-                assertTrue(calendarRefresh.hasOnClickListeners())
-                for ((leftId, rightId, addId) in listOf(Triple(R.id.google_event_area, R.id.google_day_area, R.id.google_add), Triple(R.id.outlook_event_area, R.id.outlook_day_area, R.id.outlook_add))) {
-                    val left = view.findViewById<View>(leftId)
-                    val right = view.findViewById<View>(rightId)
-                    val add = view.findViewById<View>(addId)
-                    assertTrue("Event/day/add targets must remain separate", left.width > 0 && left.right <= right.left && right.right <= add.left)
-                    assertTrue(left.hasOnClickListeners() && right.hasOnClickListeners() && add.hasOnClickListeners())
+                val clock = view.findViewById<View>(R.id.day_clock_area)
+                val weather = view.findViewById<View>(R.id.day_weather_card)
+                assertTrue("Clock and weather must not overlap", clock.right <= weather.left)
+                for (id in listOf(R.id.day_clock_area, R.id.day_weather_card, R.id.day_alarm_area, R.id.event_row_0)) assertTrue(view.findViewById<View>(id).hasOnClickListeners())
+                if (layout == R.layout.day_widget) {
+                    val header = view.findViewById<View>(R.id.day_agenda_header); val alarm = view.findViewById<View>(R.id.day_alarm_area); val add = view.findViewById<View>(R.id.day_add)
+                    assertTrue("Header, alarm and + targets must remain separate", header.right <= alarm.left && alarm.right <= add.left)
+                    assertTrue(header.hasOnClickListeners() && add.hasOnClickListeners() && add.height >= (44 * d).toInt() - 1)
                 }
-                assertEquals("HH:mm", view.findViewById<TextClock>(R.id.day_clock).format24Hour.toString())
+                assertEquals("H:mm", view.findViewById<TextClock>(R.id.day_clock).format24Hour.toString())
                 val b = Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888); view.draw(Canvas(b))
                 File(context.filesDir,"day-widget-$width-$height.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG,100,it) }
                 (parent.parent as android.view.ViewGroup).removeView(parent)

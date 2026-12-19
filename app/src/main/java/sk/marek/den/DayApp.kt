@@ -80,10 +80,11 @@ class DayApp : Application() {
         } finally { state.value = state.value.copy(loading = false) }
     }
 }
-fun nameday(context: Context, date: LocalDate = LocalDate.now()): String {
+fun nameday(context: Context, date: LocalDate = LocalDate.now()): String = namedayOrNull(context, date) ?: "Dnes bez menín"
+fun namedayOrNull(context: Context, date: LocalDate = LocalDate.now()): String? {
     val data = JSONObject(context.assets.open("namedays-sk.json").bufferedReader().use { it.readText() })
-    val names = data.optJSONArray(date.format(DateTimeFormatter.ofPattern("MM-dd"))) ?: return "Dnes bez menín"
-    return (0 until names.length()).joinToString(", ") { names.getString(it) }
+    val names = data.optJSONArray(date.format(DateTimeFormatter.ofPattern("MM-dd"))) ?: return null
+    return (0 until names.length()).joinToString(", ") { names.getString(it) }.ifBlank { null }
 }
 const val DAY_REFRESH_INTERVAL = 30 * 60000L
 const val DAY_PERIODIC_JOB = 811

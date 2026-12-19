@@ -30,18 +30,18 @@ fun OverviewSettings(activity: ComponentActivity, state: DayState) {
     Card {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("Prehľad na zamknutej obrazovke", fontWeight = FontWeight.Bold)
-            Text("Tiché oznámenie s počasím, budíkom, meninami a Google/Outlook udalosťami. Názvy udalostí budú viditeľné aj bez odomknutia, ak to systém povoľuje.", fontSize = 13.sp)
+            Text("Tiché oznámenie s počasím, budíkom, meninami a najbližšími udalosťami. Nezvoní, nevibruje a nebudí displej. Na zamknutej obrazovke sa ukáže, len ak telefón neskrýva tiché oznámenia (Xiaomi ich predvolene skrýva); názvy udalostí sú potom viditeľné bez odomknutia.", fontSize = 13.sp)
             Button(onClick = {
                 if (enabled) setEnabled(false)
                 else if (Build.VERSION.SDK_INT >= 33 && !activity.granted(Manifest.permission.POST_NOTIFICATIONS)) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 else setEnabled(true)
             }) { Text(if (enabled) "Vypnúť prehľad" else "Zapnúť prehľad") }
             if (enabled) {
-                Text(if (LockscreenOverview.allowed(activity)) "Prehľad je zapnutý. Rozbaľ oznámenie pre oba kalendáre." else "Systém blokuje oznámenia prehľadu.", fontSize = 12.sp)
+                Text(if (LockscreenOverview.allowed(activity)) "Prehľad je zapnutý. Rozbaľ oznámenie pre predpoveď a ďalšie udalosti." else "Systém blokuje oznámenia prehľadu.", fontSize = 12.sp)
                 TextButton(onClick = { activity.startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName).putExtra(Settings.EXTRA_CHANNEL_ID, LockscreenOverview.CHANNEL)) }) { Text("Zobrazenie na zamknutej obrazovke") }
             }
-            Text("Zobrazí sa po rozsvietení displeja. Obnova približne každých 30 minút podľa Androidu alebo tlačidlom Obnoviť. Nenahrádza Always-on displej.", fontSize = 11.sp)
+            Text("Oznámenie sa obnoví len vtedy, keď sa jeho obsah zmení, približne každých 30 minút. Always-on displej ani ostrov Xiaomi ho nezobrazia, to Xiaomi povoľuje iba schváleným aplikáciám.", fontSize = 11.sp)
         }
     }
 }
