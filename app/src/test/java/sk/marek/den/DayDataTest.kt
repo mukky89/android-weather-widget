@@ -17,7 +17,7 @@ class DayDataTest {
         val zone = ZoneId.of("America/Los_Angeles")
         val now = Instant.parse("2026-09-15T02:00:00Z").toEpochMilli()
         assertTrue(eventIsUpcoming(e, now, zone))
-        assertEquals("Dnes · celý deň", eventTime(e, LocalDate.of(2026, 9, 14), zone))
+        assertEquals("celý deň", eventWhen(e, LocalDate.of(2026, 9, 14), zone))
         assertFalse(eventIsUpcoming(e, Instant.parse("2026-09-15T12:00:00Z").toEpochMilli(), zone))
     }
     @Test fun endedTimedEventsDisappearWhileOngoingEventsRemain() {
